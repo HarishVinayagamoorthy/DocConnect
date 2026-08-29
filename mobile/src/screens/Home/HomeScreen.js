@@ -15,6 +15,7 @@ import Header from '../../components/Header';
 import Avatar from '../../components/Avatar';
 import PostCard from '../../components/PostCard';
 import Icon from '../../components/Icon';
+import Button from '../../components/Button';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { postApi, userApi } from '../../api';
@@ -26,12 +27,14 @@ export default function HomeScreen({ navigation }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
   const fetchFeed = useCallback(async (pageNum = 1, isRefresh = false) => {
     try {
       if (isRefresh) setRefreshing(true);
+      setErrorMessage(null);
       const res = await postApi.getPosts(10, pageNum);
 
       if (res.success && res.data) {
@@ -44,17 +47,22 @@ export default function HomeScreen({ navigation }) {
         setPage(pageNum);
       }
 
-      // Also refresh current user details
+      // Refresh current user details
       try {
         const userRes = await userApi.getMe();
         if (userRes.success && userRes.data) {
           updateCurrentUser(userRes.data);
         }
       } catch (e) {
-        // silent fail on background user refresh
+        // silent background user refresh
       }
     } catch (error) {
       console.error('Error fetching home feed:', error);
+      setErrorMessage(
+        error.message?.includes('Network Error') || error.code === 'ECONNABORTED'
+          ? 'Unable to connect to backend server. Make sure your phone and laptop are on the same Wi-Fi.'
+          : (error.response?.data?.message || 'Failed to load posts.')
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -138,6 +146,19 @@ export default function HomeScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
+      {errorMessage && (
+        <View style={styles.errorCard}>
+          <Text style={styles.errorText}>{errorMessage}</Text>
+          <Button
+            title="Tap to Retry"
+            size="small"
+            variant="outline"
+            onPress={() => fetchFeed(1)}
+            style={styles.retryBtn}
+          />
+        </View>
+      )}
+
       <View style={styles.feedDivider}>
         <Text style={[typography.h3, styles.feedTitle]}>Recent Updates</Text>
       </View>
@@ -194,6 +215,13 @@ export default function HomeScreen({ navigation }) {
           onEndReachedThreshold={0.4}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            !errorMessage ? (
+              <View style={styles.emptyContainer}>
+                <Text style={[typography.b1, styles.emptyText]}>No posts available yet.</Text>
+              </View>
+            ) : null
+          }
         />
       )}
     </SafeAreaView>
@@ -292,6 +320,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  errorCard: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    alignItems: 'center',
+  },
+  errorText: {
+    fontSize: 13,
+    color: '#991B1B',
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  retryBtn: {
+    marginTop: 4,
+  },
   feedDivider: {
     paddingHorizontal: 20,
     paddingTop: 20,
@@ -310,5 +358,13 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     color: colors.textSecondary,
+  },
+  emptyContainer: {
+    padding: 40,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: colors.textSecondary,
+    textAlign: 'center',
   },
 });

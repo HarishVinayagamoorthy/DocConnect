@@ -2,21 +2,18 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-// Default to local machine IP or localhost depending on platform
+// Default to user's LAN IP for physical device testing, fallback to env or localhost
 const getBaseUrl = () => {
   if (process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL;
   }
-  if (Platform.OS === 'android') {
-    // 10.0.2.2 is default Android emulator host alias; for physical device use local IP
-    return 'http://10.0.2.2:5000/api/v1';
-  }
-  return 'http://localhost:5000/api/v1';
+  // User's laptop LAN IP for physical phone access
+  return 'http://192.168.0.102:5000/api/v1';
 };
 
 const api = axios.create({
   baseURL: getBaseUrl(),
-  timeout: 15000,
+  timeout: 10000, // 10s timeout to fail fast on unreachable host
   headers: {
     'Content-Type': 'application/json',
   },
@@ -36,6 +33,17 @@ api.interceptors.request.use(
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+// Response interceptor to log clear diagnostic information on network failure
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.code === 'ECONNABORTED' || error.message?.includes('Network Error')) {
+      console.warn(`[API Network Error] Unable to connect to backend at ${api.defaults.baseURL}. Ensure backend is running and phone is on same Wi-Fi.`);
+    }
+    return Promise.reject(error);
+  }
 );
 
 export default api;

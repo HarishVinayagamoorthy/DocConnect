@@ -5,7 +5,11 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.0.102:5000/api/v1",
+        "EXPO_PUBLIC_AUTH_MOCK": "false"
+      }
     },
     "preview": {
       "distribution": "internal",
@@ -13,6 +17,7 @@
         "buildType": "apk"
       },
       "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.0.102:5000/api/v1",
         "EXPO_PUBLIC_AUTH_MOCK": "false"
       }
     },
@@ -21,6 +26,7 @@
         "buildType": "app-bundle"
       },
       "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.0.102:5000/api/v1",
         "EXPO_PUBLIC_AUTH_MOCK": "false"
       }
     }
