@@ -127,7 +127,7 @@ export default function ChatDetailScreen({ navigation, route }) {
               post={item.sharedPostId}
               isOutgoing={isOutgoing}
               onViewPost={() => {
-                navigation.navigate('Home');
+                navigation.navigate('MainTabs', { screen: 'Home' });
               }}
             />
           ) : (
