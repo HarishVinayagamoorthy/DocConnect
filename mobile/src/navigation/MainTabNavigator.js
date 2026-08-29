@@ -5,7 +5,7 @@ import HomeScreen from '../screens/Home/HomeScreen';
 import DiscoverAllScreen from '../screens/Discover/DiscoverAllScreen';
 import ChatListScreen from '../screens/Chat/ChatListScreen';
 import Icon from '../components/Icon';
-import { colors } from '../../theme/colors';
+import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
 
@@ -21,11 +21,11 @@ export default function MainTabNavigator() {
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
 
-          if (route.name === 'Home' || route.name === 'HomeTab') {
+          if (route.name === 'Home') {
             iconName = 'home';
-          } else if (route.name === 'Discover' || route.name === 'DiscoverTab') {
+          } else if (route.name === 'Discover') {
             iconName = 'search';
-          } else if (route.name === 'Chat' || route.name === 'ChatTab') {
+          } else if (route.name === 'Chat') {
             iconName = 'chats';
           }
 
