@@ -26,6 +26,7 @@ export default function ProfileSetupScreen({ navigation }) {
   const [lastName, setLastName] = useState('');
   const [occupation, setOccupation] = useState('');
   const [avatarUri, setAvatarUri] = useState('');
+  const [avatarBase64, setAvatarBase64] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [stepStatus, setStepStatus] = useState('');
@@ -50,7 +51,7 @@ export default function ProfileSetupScreen({ navigation }) {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.8,
+        quality: 0.7,
         base64: true,
       });
 
@@ -62,6 +63,9 @@ export default function ProfileSetupScreen({ navigation }) {
       if (pickerResult.assets && pickerResult.assets.length > 0) {
         const asset = pickerResult.assets[0];
         setAvatarUri(asset.uri);
+        if (asset.base64) {
+          setAvatarBase64(`data:image/jpeg;base64,${asset.base64}`);
+        }
         setStepStatus('Image selected. Ready to upload.');
       }
     } catch (e) {
@@ -86,18 +90,18 @@ export default function ProfileSetupScreen({ navigation }) {
       setErrorStatus('');
       let finalImageUrl = avatarUri;
 
-      // Step 1: Upload image if local file URI
-      if (avatarUri && (avatarUri.startsWith('file:') || avatarUri.startsWith('content:') || avatarUri.startsWith('data:'))) {
+      // Step 1: Upload image to Cloudinary via base64 data
+      if (avatarBase64 || avatarUri) {
         setStepStatus('1/2 Uploading avatar image to server...');
         try {
-          const uploadRes = await uploadApi.uploadImage(avatarUri);
+          const payload = avatarBase64 || avatarUri;
+          const uploadRes = await uploadApi.uploadImage(payload);
           if (uploadRes.success && uploadRes.data?.url) {
             finalImageUrl = uploadRes.data.url;
             setStepStatus('1/2 Image uploaded successfully!');
           }
         } catch (uploadErr) {
           console.warn('Image upload failed, proceeding with local URI:', uploadErr);
-          // Don't block whole onboarding if image upload encounters network issue
           setStepStatus('Image upload skipped (using default avatar).');
         }
       }
