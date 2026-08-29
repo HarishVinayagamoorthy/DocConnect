@@ -1,31 +1,45 @@
 const User = require('../models/User');
 const Connection = require('../models/Connection');
 
-// @desc    Create new user profile
+// @desc    Create new user profile or update existing
 // @route   POST /api/v1/users
 // @access  Private
 const createUserProfile = async (req, res, next) => {
   try {
     const { mobileNumber, fullName, occupation, profileImageUrl } = req.body;
     const firebaseUid = req.firebaseUser?.uid;
+    const phone = mobileNumber || req.firebaseUser?.phone_number || '';
+    const cleanPhone = phone.replace(/[^0-9]/g, '');
 
     if (!firebaseUid) {
       return res.status(400).json({ success: false, message: 'Firebase UID missing' });
     }
 
-    let user = await User.findOne({ firebaseUid });
+    // Look for existing user by firebaseUid OR by phone variations
+    let user = await User.findOne({
+      $or: [
+        { firebaseUid },
+        ...(phone ? [
+          { mobileNumber: phone },
+          { mobileNumber: `+${cleanPhone}` },
+          { mobileNumber: cleanPhone }
+        ] : [])
+      ]
+    });
+
     if (user) {
       // Update existing profile
-      user.fullName = fullName || user.fullName;
-      user.occupation = occupation || user.occupation;
-      if (profileImageUrl) user.profileImageUrl = profileImageUrl;
+      user.firebaseUid = firebaseUid;
+      if (fullName) user.fullName = fullName;
+      if (occupation) user.occupation = occupation;
+      if (profileImageUrl !== undefined) user.profileImageUrl = profileImageUrl;
       await user.save();
       return res.status(200).json({ success: true, data: user });
     }
 
     user = await User.create({
       firebaseUid,
-      mobileNumber: mobileNumber || req.firebaseUser.phone_number || '',
+      mobileNumber: phone || `+${cleanPhone}`,
       fullName,
       occupation,
       profileImageUrl: profileImageUrl || '',
@@ -34,6 +48,7 @@ const createUserProfile = async (req, res, next) => {
 
     res.status(201).json({ success: true, data: user });
   } catch (error) {
+    console.error('Error creating/updating user profile:', error);
     next(error);
   }
 };

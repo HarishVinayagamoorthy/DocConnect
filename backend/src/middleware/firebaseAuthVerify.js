@@ -50,9 +50,10 @@ const firebaseAuthVerify = async (req, res, next) => {
       req.user = user;
     }
 
-    // If route is not POST /users and user profile is required
+    // Allow onboarding endpoints (POST /users and POST /uploads) before user document is in MongoDB
     const isProfileCreation = req.baseUrl === '/api/v1/users' && req.method === 'POST';
-    if (!user && !isProfileCreation && req.path !== '/me') {
+    const isUpload = req.baseUrl === '/api/v1/uploads';
+    if (!user && !isProfileCreation && !isUpload && req.path !== '/me') {
       return res.status(401).json({ success: false, message: 'User profile not found. Complete onboarding first.' });
     }
 
