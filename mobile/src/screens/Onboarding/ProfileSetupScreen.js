@@ -28,17 +28,24 @@ export default function ProfileSetupScreen({ navigation }) {
   const [avatarUri, setAvatarUri] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [stepStatus, setStepStatus] = useState('');
+  const [errorStatus, setErrorStatus] = useState('');
 
   const { completeProfile } = useAuth();
 
   const handlePickImage = async () => {
     try {
+      setStepStatus('Requesting photo permissions...');
+      setErrorStatus('');
+
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
-        Alert.alert('Permission Denied', 'Permission to access your gallery is required to upload a profile picture.');
+        setStepStatus('Permission Denied');
+        Alert.alert('Permission Denied', 'Permission to access gallery is required to select a profile photo.');
         return;
       }
 
+      setStepStatus('Opening photo gallery...');
       const pickerResult = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -47,27 +54,20 @@ export default function ProfileSetupScreen({ navigation }) {
         base64: true,
       });
 
-      if (!pickerResult.canceled && pickerResult.assets && pickerResult.assets.length > 0) {
+      if (pickerResult.canceled) {
+        setStepStatus('Image selection cancelled');
+        return;
+      }
+
+      if (pickerResult.assets && pickerResult.assets.length > 0) {
         const asset = pickerResult.assets[0];
         setAvatarUri(asset.uri);
-
-        // Upload to Cloudinary via backend
-        try {
-          setUploadingImage(true);
-          const base64Data = asset.base64 ? `data:image/jpeg;base64,${asset.base64}` : asset.uri;
-          const uploadRes = await uploadApi.uploadImage(base64Data);
-          if (uploadRes.success && uploadRes.data?.url) {
-            setAvatarUri(uploadRes.data.url);
-          }
-        } catch (uploadErr) {
-          console.warn('Backend upload failed, keeping local uri', uploadErr);
-        } finally {
-          setUploadingImage(false);
-        }
+        setStepStatus('Image selected. Ready to upload.');
       }
     } catch (e) {
       console.error('Image picker error', e);
-      Alert.alert('Error', 'Failed to pick image');
+      setErrorStatus(`Picker Error: ${e.message}`);
+      Alert.alert('Image Picker Error', e.message || 'Failed to open image picker');
     }
   };
 
@@ -83,15 +83,45 @@ export default function ProfileSetupScreen({ navigation }) {
 
     try {
       setSubmitting(true);
+      setErrorStatus('');
+      let finalImageUrl = avatarUri;
+
+      // Step 1: Upload image if local file URI
+      if (avatarUri && (avatarUri.startsWith('file:') || avatarUri.startsWith('content:') || avatarUri.startsWith('data:'))) {
+        setStepStatus('1/2 Uploading avatar image to server...');
+        try {
+          const uploadRes = await uploadApi.uploadImage(avatarUri);
+          if (uploadRes.success && uploadRes.data?.url) {
+            finalImageUrl = uploadRes.data.url;
+            setStepStatus('1/2 Image uploaded successfully!');
+          }
+        } catch (uploadErr) {
+          console.warn('Image upload failed, proceeding with local URI:', uploadErr);
+          // Don't block whole onboarding if image upload encounters network issue
+          setStepStatus('Image upload skipped (using default avatar).');
+        }
+      }
+
+      // Step 2: Create profile in MongoDB
+      setStepStatus('2/2 Saving verified doctor profile...');
       const fullName = `Dr. ${firstName.trim()} ${lastName.trim()}`.replace(/^Dr\.\s*Dr\./, 'Dr.');
-      await completeProfile({
+      
+      const res = await completeProfile({
         fullName,
         occupation: occupation.trim(),
-        profileImageUrl: avatarUri || '',
+        profileImageUrl: finalImageUrl || '',
       });
-      // AuthContext will update isOnboarded and switch navigation to MainTabs
+
+      setStepStatus('Profile created! Entering DocConnect...');
     } catch (error) {
-      Alert.alert('Error', error.message || 'Failed to complete profile setup');
+      console.error('Profile creation error:', error);
+      const isNetwork = error.message?.includes('Network Error') || error.code === 'ECONNABORTED';
+      const msg = isNetwork
+        ? 'Network Error: Cannot connect to http://192.168.0.102:5000. Verify backend is running and phone is connected to the same Wi-Fi.'
+        : (error.response?.data?.message || error.message || 'Failed to complete profile setup');
+      
+      setErrorStatus(msg);
+      Alert.alert('Profile Setup Failed', msg);
     } finally {
       setSubmitting(false);
     }
@@ -113,13 +143,27 @@ export default function ProfileSetupScreen({ navigation }) {
             Set up your verified doctor profile so colleagues and patients can recognize you.
           </Text>
 
+          {/* Live Step Status Banner */}
+          {stepStatus ? (
+            <View style={styles.statusBanner}>
+              <Text style={styles.statusBannerText}>{stepStatus}</Text>
+            </View>
+          ) : null}
+
+          {/* Error Banner */}
+          {errorStatus ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>{errorStatus}</Text>
+            </View>
+          ) : null}
+
           {/* 100px Circular Avatar Picker with Camera Overlay */}
           <View style={styles.avatarPickerContainer}>
             <TouchableOpacity
               style={styles.avatarTouchable}
               onPress={handlePickImage}
               activeOpacity={0.8}
-              disabled={uploadingImage}
+              disabled={uploadingImage || submitting}
             >
               <Avatar
                 uri={avatarUri}
@@ -182,7 +226,7 @@ export default function ProfileSetupScreen({ navigation }) {
         {/* Sticky Continue CTA Button */}
         <View style={styles.footer}>
           <Button
-            title="Complete Setup"
+            title={submitting ? "Saving Profile..." : "Complete Setup"}
             onPress={handleContinue}
             loading={submitting}
             disabled={!firstName.trim() || !lastName.trim() || !occupation.trim()}
@@ -205,7 +249,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 24,
-    paddingTop: 32,
+    paddingTop: 24,
     paddingBottom: 24,
   },
   title: {
@@ -218,11 +262,39 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
     lineHeight: 20,
-    marginBottom: 24,
+    marginBottom: 16,
+  },
+  statusBanner: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.primary,
+    marginBottom: 16,
+  },
+  statusBannerText: {
+    fontSize: 13,
+    color: colors.primaryDark,
+    fontWeight: '600',
+  },
+  errorBanner: {
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: '#EF4444',
+    marginBottom: 16,
+  },
+  errorBannerText: {
+    fontSize: 13,
+    color: '#991B1B',
+    lineHeight: 18,
   },
   avatarPickerContainer: {
     alignItems: 'center',
-    marginBottom: 32,
+    marginBottom: 28,
   },
   avatarTouchable: {
     position: 'relative',
