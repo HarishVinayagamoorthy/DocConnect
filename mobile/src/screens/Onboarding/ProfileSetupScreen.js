@@ -36,19 +36,11 @@ export default function ProfileSetupScreen({ navigation }) {
 
   const handlePickImage = async () => {
     try {
-      setStepStatus('Requesting photo permissions...');
+      setStepStatus('Opening photo gallery...');
       setErrorStatus('');
 
-      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permissionResult.granted) {
-        setStepStatus('Permission Denied');
-        Alert.alert('Permission Denied', 'Permission to access gallery is required to select a profile photo.');
-        return;
-      }
-
-      setStepStatus('Opening photo gallery...');
       const pickerResult = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.7,
