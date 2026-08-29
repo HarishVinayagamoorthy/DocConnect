@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Secrets and Local Environment
+.env
+.env.*
+.env*.local
+*.pem
+*.key
+
+# Expo and Build artifacts
+.expo/
+dist/
+web-build/
+build/
+*.log
+coverage/
+
+# OS specific
+.DS_Store
+Thumbs.db

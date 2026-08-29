@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "DocConnect",
+    "slug": "docconnect",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#FFFFFF",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.docconnect.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F1FAFA",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "package": "com.docconnect.app",
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The app accesses your photos to let you share clinical images and set your profile avatar.",
+          "cameraPermission": "The app accesses your camera to let you take and upload clinical images."
+        }
+      ],
+      "expo-font"
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

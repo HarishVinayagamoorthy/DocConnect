@@ -1,0 +1,55 @@
+### Health Check
+GET http://localhost:5000/health
+
+### Get Current User Profile
+GET http://localhost:5000/api/v1/users/me
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+### Discover Users (All)
+GET http://localhost:5000/api/v1/users
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+### Search Users
+GET http://localhost:5000/api/v1/users?search=Priya
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+### Get Feed Posts
+GET http://localhost:5000/api/v1/posts?limit=5&page=1
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+### Create New Post
+POST http://localhost:5000/api/v1/posts
+Content-Type: application/json
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+{
+  "content": "Discussing cardiology advancements in 2026.",
+  "images": ["https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800"]
+}
+
+### Get Accepted Connections
+GET http://localhost:5000/api/v1/connections
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+### Get Conversations List
+GET http://localhost:5000/api/v1/chats
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+### Send Message
+POST http://localhost:5000/api/v1/chats
+Content-Type: application/json
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+{
+  "receiverId": "USER_ID_HERE",
+  "message": "Hello doctor!"
+}
+
+### Upload Image
+POST http://localhost:5000/api/v1/uploads
+Content-Type: application/json
+Authorization: Bearer mock-token-seed-uid-dr-arun-sharma-919876543210
+
+{
+  "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+}
