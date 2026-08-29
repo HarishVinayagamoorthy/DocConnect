@@ -40,7 +40,8 @@
         }
       ],
       "expo-font",
-      "expo-system-ui"
+      "expo-system-ui",
+      "./plugins/withCleartextTraffic.js"
     ],
     "web": {
       "favicon": "./assets/favicon.png"
