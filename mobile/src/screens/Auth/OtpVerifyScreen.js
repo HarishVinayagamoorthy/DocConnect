@@ -17,7 +17,7 @@ import Icon from '../../components/Icon';
 import { useAuth } from '../../context/AuthContext';
 
 export default function OtpVerifyScreen({ navigation, route }) {
-  const phone = route.params?.phone || '+91 1234567890';
+  const phone = route.params?.phone || '+91 9360658599';
   const [code, setCode] = useState('');
   const [countdown, setCountdown] = useState(30);
   const [canResend, setCanResend] = useState(false);

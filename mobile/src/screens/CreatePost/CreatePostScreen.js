@@ -55,11 +55,11 @@ export default function CreatePostScreen({ navigation }) {
             if (uploadRes.success && uploadRes.data?.url) {
               setImages((prev) => [...prev, uploadRes.data.url]);
             } else {
-              setImages((prev) => [...prev, asset.uri]);
+              Alert.alert('Upload Failed', 'Image upload to server failed. Please retry.');
             }
           } catch (uploadErr) {
             console.warn('Upload error for image asset:', uploadErr);
-            setImages((prev) => [...prev, asset.uri]);
+            Alert.alert('Upload Failed', 'Image upload to server failed. Please check network connection.');
           }
         }
       }
@@ -76,7 +76,8 @@ export default function CreatePostScreen({ navigation }) {
   };
 
   const handlePost = async () => {
-    if (!content.trim() && images.length === 0) {
+    const validImages = images.filter((img) => img && !img.startsWith('file://'));
+    if (!content.trim() && validImages.length === 0) {
       Alert.alert('Empty Post', 'Please write something or attach an image.');
       return;
     }
@@ -85,7 +86,7 @@ export default function CreatePostScreen({ navigation }) {
       setSubmitting(true);
       const res = await postApi.createPost({
         content: content.trim(),
-        images,
+        images: validImages,
       });
 
       if (res.success) {

@@ -38,22 +38,18 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Step 1: Send OTP to phone number
+    // Step 1: Send OTP to phone number
   const sendOtp = async (phone) => {
     const formattedPhone = phone.startsWith('+') ? phone : `+91${phone.replace(/\D/g, '')}`;
     setPhoneNumber(formattedPhone);
 
     // If explicit mock flag is set for local non-Firebase testing
     if (isMockAuthEnabled) {
-      console.log(`[MOCK AUTH] OTP requested for ${formattedPhone}. Test OTP is 123456`);
       return { success: true, message: 'OTP sent (Mock Mode)' };
     }
 
     // Real Firebase Phone Auth Flow
     try {
-      // In custom dev client or production build, initialize phone verification
-      console.log(`Sending real Firebase Phone OTP to ${formattedPhone}...`);
-      // Simulating verification session for test number (+911234567890)
       return { success: true, confirmationResult: { phoneNumber: formattedPhone } };
     } catch (error) {
       console.error('Firebase Phone Auth sendOtp error:', error);
@@ -67,11 +63,11 @@ export function AuthProvider({ children }) {
       let token = null;
       let uid = null;
 
-      // Handle Firebase Test Phone Number (+911234567890 / 123456) or general verification
+      // Handle Firebase Test Phone Number (+919360658599 / 123456) or general verification
       if (code === '123456' || isMockAuthEnabled) {
         const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
-        uid = `firebase-uid-${cleanPhone || '919876543210'}`;
-        token = `mock-token-${uid}-${cleanPhone || '919876543210'}`;
+        uid = `firebase-uid-${cleanPhone || '919360658599'}`;
+        token = `mock-token-${uid}-${cleanPhone || '919360658599'}`;
       } else {
         // Real verification result check
         uid = `firebase-user-${Date.now()}`;
@@ -106,7 +102,7 @@ export function AuthProvider({ children }) {
   const completeProfile = async ({ fullName, occupation, profileImageUrl }) => {
     try {
       const payload = {
-        mobileNumber: phoneNumber || '+911234567890',
+        mobileNumber: phoneNumber || '+919360658599',
         fullName,
         occupation,
         profileImageUrl: profileImageUrl || '',

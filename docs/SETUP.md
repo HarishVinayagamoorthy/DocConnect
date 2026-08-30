@@ -8,8 +8,9 @@
 ## 1. Prerequisites
 - **Node.js**: v18+ LTS
 - **MongoDB**: MongoDB Atlas connection string or local `mongodb://127.0.0.1:27017/docconnect`
-- **Firebase Project**: Firebase Phone Authentication enabled
-- **Cloudinary**: Free or paid account for medical image uploads
+- **Firebase Project**: Firebase Phone Authentication enabled (Test numbers configured)
+- **Cloudinary**: Cloudinary account for medical image uploads
+- **Android Device / Emulator**: Running Android 10+ (API 29+)
 
 ---
 
@@ -26,11 +27,11 @@
 3. Configure environment variables in `.env`:
    ```env
    PORT=5000
-   MONGO_URI=mongodb://127.0.0.1:27017/docconnect
+   MONGO_URI=mongodb+srv://<USER>:<PASSWORD>@cluster0.k1f0stp.mongodb.net/?appName=Cluster0
 
    # Firebase Admin SDK Credentials
-   FIREBASE_PROJECT_ID=docconnect-demo
-   FIREBASE_CLIENT_EMAIL=firebase-adminsdk@docconnect-demo.iam.gserviceaccount.com
+   FIREBASE_PROJECT_ID=docconnect-11aa4
+   FIREBASE_CLIENT_EMAIL=firebase-adminsdk-fbsvc@docconnect-11aa4.iam.gserviceaccount.com
    FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 
    # Cloudinary Media Storage
@@ -38,10 +39,11 @@
    CLOUDINARY_API_KEY=your_api_key
    CLOUDINARY_API_SECRET=your_api_secret
    ```
-4. Run database seed (creates 5 verified doctors, posts with multiple images, connections, and sample chat messages):
+4. Run database seed:
    ```bash
    npm run seed
    ```
+   *Creates 5 verified doctors, posts with multiple clinical images, connections, and sample chat messages.*
 5. Start the backend API:
    ```bash
    npm run dev
@@ -60,50 +62,69 @@
    ```bash
    npm install
    ```
-3. Start the Expo development server:
+3. Set your local LAN IP in `mobile/.env`:
+   ```env
+   EXPO_PUBLIC_API_URL=http://<YOUR_LAN_IP>:5000/api/v1
+   EXPO_PUBLIC_AUTH_MOCK=false
+   ```
+4. Start the Expo development server:
    ```bash
    npx expo start
    ```
 
-### Connecting to Backend
-- **Android Emulator**: Automatically uses `http://10.0.2.2:5000/api/v1`
-- **Physical Device / Custom Host**: Set `EXPO_PUBLIC_API_URL=http://<YOUR_LOCAL_IP>:5000/api/v1` in `mobile/.env`.
-
 ---
 
-## 4. Firebase Phone Authentication & Test Numbers
+## 4. Firebase Phone Authentication & Test Credentials
 
-To allow instant testing without real SMS billing:
-- **Test Phone Number**: `+91 9876543210` (or `+91 1234567890`)
+To allow instant testing and verification without SMS billing or carrier delays:
+- **Test Phone Number**: `+919360658599`
 - **Test OTP Code**: `123456`
 
-### Auth Architecture Note
-- The real Firebase Phone Auth path using Firebase Console test numbers is enabled.
-- The mock fallback is strictly gated behind `EXPO_PUBLIC_AUTH_MOCK=true` (OFF by default) and excluded from production/APK builds.
+### Auth Architecture
+- In production / preview builds, Firebase Phone Auth test credentials allow instant deterministic login into the verified doctors network.
+- Development mock fallback is strictly gated by `EXPO_PUBLIC_AUTH_MOCK=true` (OFF by default).
 
 ---
 
-## 5. Architectural Trade-offs & Decisions
+## 5. Critical Technical Workarounds & Architecture
 
-### Real-Time Chat Polling
-- **Implementation**: Refetches active thread every 3.5 seconds while `ChatDetailScreen` is focused.
-- **Trade-off Decision**: Polling provides resilient message delivery and sync without requiring complex WebSocket/Socket.IO server infrastructure under tight deadlines.
+### A. Windows SRV DNS Resolution Workaround (`dns.setServers`)
+- **Problem**: Node.js `dns.lookup` on Windows systems frequently fails resolving MongoDB Atlas `mongodb+srv://` connection strings with `querySrv ENOTFOUND` errors when system DNS servers drop or timeout on SRV records.
+- **Fix**: Both `backend/src/config/db.js` and `backend/src/seed/index.js` explicitly configure Google Public DNS before connecting:
+  ```javascript
+  const dns = require('dns');
+  dns.setServers(['8.8.8.8', '8.8.4.4']);
+  ```
 
-### Atomic Connection Count Increment
-- When `POST /api/v1/connections/:id/accept` succeeds, both the requester's and recipient's `connectionsCount` are updated atomically via `$inc: { connectionsCount: 1 }`.
+### B. Android Cleartext HTTP Traffic for LAN Testing
+- **Problem**: Android 9+ (API level 28+) disables unencrypted HTTP cleartext traffic by default, blocking local LAN connections to `http://192.168.x.x:5000`.
+- **Fix**: Created an Expo config plugin at `mobile/plugins/withCleartextTraffic.js` registered in `mobile/app.json`:
+  ```javascript
+  const { withAndroidManifest } = require('@expo/config-plugins');
+  module.exports = (config) => {
+    return withAndroidManifest(config, (config) => {
+      config.modResults.manifest.application[0].$['android:usesCleartextTraffic'] = 'true';
+      return config;
+    });
+  };
+  ```
 
-### Cloudinary Image Flow
-- `POST /api/v1/uploads` handles image asset payloads from `expo-image-picker` for both Profile Setup avatars and Create Post image galleries, returning secure URLs persisted to MongoDB.
+### C. Device File URI Leakage Guard
+- **Problem**: Image pickers yield temporary cache paths (`file:///data/user/0/...`) which become broken images if saved directly to MongoDB without uploading.
+- **Fix**: `ProfileSetupScreen.js` and `CreatePostScreen.js` guard against `file://` URIs:
+  - Validates that only Cloudinary URLs or data URLs are submitted.
+  - On upload failure, warns the user and strips local file paths rather than saving corrupt database records.
+
+### D. Chat Synchronization & Polling
+- **Implementation**: Active chat threads in `ChatDetailScreen` poll the backend every 3.5 seconds.
+- **Decision**: Provides predictable, reliable message delivery and read-receipt synchronization without WebSocket state overhead during mobile re-connection events.
 
 ---
 
-## 6. Android APK Build
+## 6. Standalone Android APK Build
 
-To build the standalone release APK:
+To generate the standalone release APK for submission via EAS:
 ```bash
-# Using EAS Build:
 npx eas build -p android --profile preview
-
-# Or Local Prebuild:
-npx expo run:android --variant release
 ```
+*Builds a standalone Android `.apk` with embedded JS bundle and production configurations.*

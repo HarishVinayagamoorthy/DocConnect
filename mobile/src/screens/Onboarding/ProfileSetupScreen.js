@@ -80,7 +80,7 @@ export default function ProfileSetupScreen({ navigation }) {
     try {
       setSubmitting(true);
       setErrorStatus('');
-      let finalImageUrl = avatarUri;
+      let finalImageUrl = '';
 
       // Step 1: Upload image to Cloudinary via base64 data
       if (avatarBase64 || avatarUri) {
@@ -91,11 +91,19 @@ export default function ProfileSetupScreen({ navigation }) {
           if (uploadRes.success && uploadRes.data?.url) {
             finalImageUrl = uploadRes.data.url;
             setStepStatus('1/2 Image uploaded successfully!');
+          } else {
+            console.warn('Avatar upload returned no URL; continuing with default avatar.');
+            setStepStatus('Image upload skipped (using default avatar).');
           }
         } catch (uploadErr) {
-          console.warn('Image upload failed, proceeding with local URI:', uploadErr);
+          console.warn('Image upload failed, proceeding with default avatar:', uploadErr);
           setStepStatus('Image upload skipped (using default avatar).');
         }
+      }
+
+      // Ensure local device file URI is never saved to MongoDB
+      if (finalImageUrl && finalImageUrl.startsWith('file://')) {
+        finalImageUrl = '';
       }
 
       // Step 2: Create profile in MongoDB
