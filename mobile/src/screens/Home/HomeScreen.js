@@ -71,8 +71,12 @@ export default function HomeScreen({ navigation }) {
   }, [updateCurrentUser]);
 
   useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      fetchFeed(1);
+    });
     fetchFeed(1);
-  }, [fetchFeed, feedRefreshTrigger]);
+    return unsubscribe;
+  }, [navigation, fetchFeed, feedRefreshTrigger]);
 
   const handleRefresh = () => {
     fetchFeed(1, true);
@@ -81,6 +85,14 @@ export default function HomeScreen({ navigation }) {
   const handleLoadMore = () => {
     if (!loading && !refreshing && hasMore) {
       fetchFeed(page + 1);
+    }
+  };
+
+  const handleLikePost = async (postId) => {
+    try {
+      await postApi.likePost(postId);
+    } catch (error) {
+      console.warn('Error persisting post like to backend:', error);
     }
   };
 
@@ -221,6 +233,7 @@ export default function HomeScreen({ navigation }) {
           renderItem={({ item }) => (
             <PostCard
               post={item}
+              onLikePress={handleLikePost}
               onSharePress={handleSharePost}
               onAuthorPress={(author) => {
                 navigation.navigate('ChatDetail', {

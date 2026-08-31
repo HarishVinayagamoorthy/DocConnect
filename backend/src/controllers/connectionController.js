@@ -168,9 +168,39 @@ const getPendingConnections = async (req, res, next) => {
   }
 };
 
+// @desc    Decline a connection request
+// @route   POST /api/v1/connections/:id/decline
+// @access  Private
+const declineConnection = async (req, res, next) => {
+  try {
+    const connectionId = req.params.id;
+    const currentUserId = req.user._id;
+
+    let connection = await Connection.findById(connectionId);
+    if (!connection) {
+      connection = await Connection.findOne({
+        recipientId: currentUserId,
+        requesterId: connectionId,
+      });
+    }
+
+    if (!connection) {
+      return res.status(404).json({ success: false, message: 'Connection request not found' });
+    }
+
+    connection.status = 'rejected';
+    await connection.save();
+
+    res.status(200).json({ success: true, message: 'Connection request declined', data: connection });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   sendConnectionRequest,
   acceptConnection,
+  declineConnection,
   getAcceptedConnections,
   getPendingConnections,
 };

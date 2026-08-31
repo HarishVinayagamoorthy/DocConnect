@@ -38,8 +38,12 @@ export default function DiscoverAllScreen({ navigation }) {
   }, []);
 
   useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      fetchDiscoverUsers();
+    });
     fetchDiscoverUsers();
-  }, [fetchDiscoverUsers]);
+    return unsubscribe;
+  }, [navigation, fetchDiscoverUsers]);
 
   const handleConnect = async (targetUser) => {
     try {

@@ -51,6 +51,10 @@ export const connectionApi = {
     const response = await api.post(`/connections/${connectionId}/accept`);
     return response.data;
   },
+  declineConnection: async (connectionId) => {
+    const response = await api.post(`/connections/${connectionId}/decline`);
+    return response.data;
+  },
   getAcceptedConnections: async () => {
     const response = await api.get('/connections');
     return response.data;
