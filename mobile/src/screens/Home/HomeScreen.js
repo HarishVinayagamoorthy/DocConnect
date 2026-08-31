@@ -8,6 +8,7 @@ import {
   RefreshControl,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -21,7 +22,7 @@ import { useApp } from '../../context/AppContext';
 import { postApi, userApi } from '../../api';
 
 export default function HomeScreen({ navigation }) {
-  const { currentUser, updateCurrentUser } = useAuth();
+  const { currentUser, updateCurrentUser, logout } = useAuth();
   const { setSelectedPostToShare, feedRefreshTrigger } = useApp();
 
   const [posts, setPosts] = useState([]);
@@ -90,6 +91,23 @@ export default function HomeScreen({ navigation }) {
 
   const handleCreatePostPress = () => {
     navigation.navigate('CreatePost');
+  };
+
+  const handleLogoutPress = () => {
+    Alert.alert(
+      'Log Out',
+      'Are you sure you want to log out of DocConnect?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+          },
+        },
+      ]
+    );
   };
 
   // Header component with 120px Current-User Hero Card
@@ -170,14 +188,24 @@ export default function HomeScreen({ navigation }) {
       <Header
         isHomeHeader
         rightComponent={
-          <TouchableOpacity
-            style={styles.createPostHeaderBtn}
-            onPress={handleCreatePostPress}
-            activeOpacity={0.7}
-            accessibilityLabel="Create Post"
-          >
-            <Icon name="plus" size={22} color={colors.primaryDark} />
-          </TouchableOpacity>
+          <View style={styles.headerRightActions}>
+            <TouchableOpacity
+              style={styles.createPostHeaderBtn}
+              onPress={handleCreatePostPress}
+              activeOpacity={0.7}
+              accessibilityLabel="Create Post"
+            >
+              <Icon name="plus" size={20} color={colors.primaryDark} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.logoutHeaderBtn}
+              onPress={handleLogoutPress}
+              activeOpacity={0.7}
+              accessibilityLabel="Log Out"
+            >
+              <Icon name="logout" size={18} color="#EF4444" />
+            </TouchableOpacity>
+          </View>
         }
       />
 
@@ -233,6 +261,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.backgroundLight,
   },
+  headerRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   createPostHeaderBtn: {
     width: 38,
     height: 38,
@@ -240,6 +273,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  logoutHeaderBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FEF2F2',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
   },
   listContent: {
     paddingBottom: 24,
