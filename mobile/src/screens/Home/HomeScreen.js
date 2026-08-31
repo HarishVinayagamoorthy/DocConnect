@@ -101,6 +101,37 @@ export default function HomeScreen({ navigation }) {
     navigation.navigate('ShareToChat', { post });
   };
 
+  const handleAuthorPress = async (author) => {
+    if (!author?._id) return;
+    if (author._id.toString() === currentUser?._id?.toString()) {
+      return;
+    }
+
+    try {
+      const userDetails = await userApi.getUserById(author._id);
+      if (userDetails.success && userDetails.data?.connectionStatus === 'accepted') {
+        navigation.navigate('ChatDetail', {
+          user: author,
+          conversationName: author.fullName,
+        });
+      } else {
+        Alert.alert(
+          'Connect to Message',
+          `You must be connected with ${author.fullName || 'this doctor'} to start a chat.`,
+          [
+            {
+              text: 'Explore Network',
+              onPress: () => navigation.navigate('MainTabs', { screen: 'Discover' }),
+            },
+            { text: 'Cancel', style: 'cancel' },
+          ]
+        );
+      }
+    } catch (e) {
+      navigation.navigate('MainTabs', { screen: 'Discover' });
+    }
+  };
+
   const handleCreatePostPress = () => {
     navigation.navigate('CreatePost');
   };
@@ -164,14 +195,18 @@ export default function HomeScreen({ navigation }) {
         <TouchableOpacity
           style={styles.quickPostBar}
           onPress={handleCreatePostPress}
-          activeOpacity={0.8}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel="Create Post"
         >
-          <Icon name="image" size={20} color={colors.primary} />
-          <Text style={styles.quickPostPlaceholder}>
-            Share clinical case, research or article...
-          </Text>
-          <View style={styles.quickPostPlus}>
-            <Icon name="plus" size={16} color={colors.white} />
+          <View pointerEvents="none" style={styles.quickPostInner}>
+            <Icon name="image" size={20} color={colors.primary} />
+            <Text style={styles.quickPostPlaceholder}>
+              Share clinical case, research or article...
+            </Text>
+            <View style={styles.quickPostPlus}>
+              <Icon name="plus" size={16} color={colors.white} />
+            </View>
           </View>
         </TouchableOpacity>
       </View>
@@ -235,12 +270,7 @@ export default function HomeScreen({ navigation }) {
               post={item}
               onLikePress={handleLikePost}
               onSharePress={handleSharePost}
-              onAuthorPress={(author) => {
-                navigation.navigate('ChatDetail', {
-                  user: author,
-                  conversationName: author.fullName,
-                });
-              }}
+              onAuthorPress={handleAuthorPress}
             />
           )}
           ListHeaderComponent={renderHeader}
@@ -353,14 +383,17 @@ const styles = StyleSheet.create({
   },
   quickPostBar: {
     width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: colors.backgroundLight,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  quickPostInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
   },
   quickPostPlaceholder: {
     flex: 1,

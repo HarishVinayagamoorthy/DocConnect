@@ -1,5 +1,6 @@
 const Chat = require('../models/Chat');
 const User = require('../models/User');
+const Connection = require('../models/Connection');
 
 // @desc    Get all conversations summary for Chat List screen
 // @route   GET /api/v1/chats
@@ -103,6 +104,24 @@ const sendMessage = async (req, res, next) => {
 
     if (!message && !sharedPostId) {
       return res.status(400).json({ success: false, message: 'Message text or sharedPostId is required' });
+    }
+
+    // Verify accepted connection status for all target recipients
+    for (const targetId of targets) {
+      const isConnected = await Connection.findOne({
+        status: 'accepted',
+        $or: [
+          { requesterId: currentUserId, recipientId: targetId },
+          { requesterId: targetId, recipientId: currentUserId },
+        ],
+      });
+
+      if (!isConnected) {
+        return res.status(403).json({
+          success: false,
+          message: 'You must be connected to message this user.',
+        });
+      }
     }
 
     // Fan-out creation for multi-recipient sharing

@@ -65,6 +65,10 @@ export default function DiscoverSearchScreen({ navigation }) {
   };
 
   const handleMessage = (targetUser) => {
+    if (targetUser.connectionStatus !== 'accepted') {
+      Alert.alert('Not Connected', `You must connect with ${targetUser.fullName} before messaging.`);
+      return;
+    }
     navigation.navigate('ChatDetail', {
       user: targetUser,
       conversationName: targetUser.fullName,
@@ -124,7 +128,7 @@ export default function DiscoverSearchScreen({ navigation }) {
               variant="list"
               onConnectPress={handleConnect}
               onMessagePress={handleMessage}
-              onProfilePress={handleMessage}
+              onProfilePress={(u) => (u.connectionStatus === 'accepted' ? handleMessage(u) : null)}
             />
           )}
           contentContainerStyle={styles.listContent}

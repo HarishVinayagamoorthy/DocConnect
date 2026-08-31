@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
 import { colors } from '../theme/colors';
 import { typography } from '../theme/typography';
@@ -15,6 +15,10 @@ export default function PostCard({
 }) {
   const [liked, setLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(post.likesCount || 0);
+
+  useEffect(() => {
+    setLikesCount(post.likesCount || 0);
+  }, [post.likesCount]);
 
   const author = post.authorId || {};
   const images = post.images || (post.imageUrl ? [post.imageUrl] : []);

@@ -10,6 +10,9 @@ import {
   Platform,
   TouchableOpacity,
   ActivityIndicator,
+  Modal,
+  ScrollView,
+  Image,
 } from 'react-native';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -27,6 +30,7 @@ export default function ChatDetailScreen({ navigation, route }) {
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [selectedPost, setSelectedPost] = useState(null);
   const flatListRef = useRef(null);
 
   const targetUserId = user?._id;
@@ -126,8 +130,8 @@ export default function ChatDetailScreen({ navigation, route }) {
             <SharedPostBubble
               post={item.sharedPostId}
               isOutgoing={isOutgoing}
-              onViewPost={() => {
-                navigation.navigate('MainTabs', { screen: 'Home' });
+              onViewPost={(postToView) => {
+                setSelectedPost(postToView);
               }}
             />
           ) : (
@@ -267,6 +271,83 @@ export default function ChatDetailScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Shared Post Full Preview Modal */}
+      <Modal
+        visible={!!selectedPost}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setSelectedPost(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <SafeAreaView style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={[typography.h3, styles.modalTitle]}>Shared Clinical Post</Text>
+              <TouchableOpacity
+                onPress={() => setSelectedPost(null)}
+                style={styles.modalCloseBtn}
+                activeOpacity={0.7}
+              >
+                <Icon name="close" size={20} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            {selectedPost && (
+              <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
+                {/* Author row */}
+                <View style={styles.modalAuthorRow}>
+                  <Avatar
+                    uri={selectedPost.authorId?.profileImageUrl}
+                    name={selectedPost.authorId?.fullName || 'Doctor'}
+                    size={48}
+                  />
+                  <View style={styles.modalAuthorMeta}>
+                    <Text style={[typography.h3, styles.modalAuthorName]}>
+                      {selectedPost.authorId?.fullName || 'Dr. Medical Colleague'}
+                    </Text>
+                    <Text style={[typography.b2, styles.modalAuthorSpecialty]}>
+                      {selectedPost.authorId?.occupation || 'Healthcare Specialist'}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Content text */}
+                {selectedPost.content ? (
+                  <Text style={[typography.b1, styles.modalPostContent]}>
+                    {selectedPost.content}
+                  </Text>
+                ) : null}
+
+                {/* Images */}
+                {selectedPost.images && selectedPost.images.length > 0 && (
+                  <View style={styles.modalImagesContainer}>
+                    {selectedPost.images.map((imgUri, idx) => (
+                      <Image
+                        key={idx}
+                        source={{ uri: imgUri }}
+                        style={styles.modalPostImage}
+                        resizeMode="cover"
+                      />
+                    ))}
+                  </View>
+                )}
+
+                {/* Post Stats */}
+                <View style={styles.modalStatsRow}>
+                  <View style={styles.modalStatItem}>
+                    <Icon name="heart" size={16} color={colors.textSecondary} />
+                    <Text style={styles.modalStatText}>{selectedPost.likesCount || 0} Likes</Text>
+                  </View>
+                  <View style={styles.modalStatItem}>
+                    <Icon name="share" size={16} color={colors.textSecondary} />
+                    <Text style={styles.modalStatText}>{selectedPost.sharesCount || 0} Shares</Text>
+                  </View>
+                </View>
+              </ScrollView>
+            )}
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -424,5 +505,89 @@ const styles = StyleSheet.create({
   emptyText: {
     color: colors.textSecondary,
     textAlign: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: colors.white,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '88%',
+    paddingBottom: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  modalCloseBtn: {
+    padding: 4,
+  },
+  modalBody: {
+    padding: 20,
+  },
+  modalAuthorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  modalAuthorMeta: {
+    marginLeft: 12,
+  },
+  modalAuthorName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  modalAuthorSpecialty: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  modalPostContent: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.textPrimary,
+    marginBottom: 16,
+  },
+  modalImagesContainer: {
+    gap: 12,
+    marginBottom: 16,
+  },
+  modalPostImage: {
+    width: '100%',
+    height: 220,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceWarm,
+  },
+  modalStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  modalStatItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  modalStatText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
 });
